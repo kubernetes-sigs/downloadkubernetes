@@ -18,45 +18,13 @@ set -o errexit
 set -o nounset
 set -o pipefail
 
-rm -rf dist/index.html dist/release_binaries.json
-
-download_if_exists() {
-  local source=$1
-  local destination=$2
-
-  if gcloud storage objects describe "$source" >/dev/null; then
-    gcloud storage cp "$source" "$destination"
-  else
-    echo "Skipping missing object: $source"
-    return 1
-  fi
-}
-
-make update-index
-
-# Rebuild and upload if the published index.html is missing or outdated
-if download_if_exists "gs://${BUCKET_NAME}/index.html" dist/index.html && make verify-index; then
+if [ -f .skip-upload ]; then
+  echo "Published index.html is up-to-date, skipping upload"
   exit 0
 fi
 
-## We run this code block if we detect that a new version has been released
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh | bash
-
-\. "$HOME/.nvm/nvm.sh"
-
-nvm install $(< .node-version)
-
 make update-index
-
-npm install
-
-npm run build-prod
 
 # https://www.fastly.com/documentation/guides/full-site-delivery/purging/working-with-surrogate-keys/
 gcloud storage cp dist/* gs://${BUCKET_NAME}/ --recursive \
   --custom-metadata="Surrogate-Key=downloadkubernetes,Surrogate-Control=max-age=86400"
-
-npm install -g @fastly/cli@16.0.0
-
-fastly service purge --service-name=${FASTLY_SERVICE_NAME} \
-  --key downloadkubernetes --non-interactive
