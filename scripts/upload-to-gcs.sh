@@ -28,16 +28,14 @@ download_if_exists() {
     gcloud storage cp "$source" "$destination"
   else
     echo "Skipping missing object: $source"
+    return 1
   fi
 }
 
 make update-index
 
-download_if_exists "gs://${BUCKET_NAME}/index.html" dist/index.html
-
-VERIFY_EXIT_CODE=0
-make verify-index || VERIFY_EXIT_CODE=$?
-if [ "$VERIFY_EXIT_CODE" -eq 0 ]; then
+# Rebuild and upload if the published index.html is missing or outdated
+if download_if_exists "gs://${BUCKET_NAME}/index.html" dist/index.html && make verify-index; then
   exit 0
 fi
 
@@ -56,8 +54,7 @@ npm run build-prod
 
 # https://www.fastly.com/documentation/guides/full-site-delivery/purging/working-with-surrogate-keys/
 gcloud storage cp dist/* gs://${BUCKET_NAME}/ --recursive \
-  --custom-metadata="Surrogate-Key=downloadkubernetes" \
-  --custom-metadata="Surrogate-Control=max-age=86400"
+  --custom-metadata="Surrogate-Key=downloadkubernetes,Surrogate-Control=max-age=86400"
 
 npm install -g @fastly/cli@16.0.0
 
