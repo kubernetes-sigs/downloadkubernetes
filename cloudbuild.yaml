@@ -9,7 +9,8 @@ availableSecrets:
       env: FASTLY_API_TOKEN
 steps:
   - id: check
-    name: us-central1-docker.pkg.dev/k8s-staging-test-infra/images/kubekins-e2e:v20261214-ab36433174-master
+    # kubekins-e2e:v20261214-ab36433174-master
+    name: us-central1-docker.pkg.dev/k8s-staging-test-infra/images/kubekins-e2e@sha256:116f15b3ce3583513040459daf5f6fec6500482242f9eaf4e55924016a5eec90
     entrypoint: runner.sh
     env:
       - BUCKET_NAME=$_BUCKET_NAME
@@ -22,7 +23,8 @@ steps:
       - -c
       - '[ -f .skip-upload ] || (npm ci && npm run build-prod)'
   - id: upload
-    name: us-central1-docker.pkg.dev/k8s-staging-test-infra/images/kubekins-e2e:v20261214-ab36433174-master
+    # kubekins-e2e:v20261214-ab36433174-master
+    name: us-central1-docker.pkg.dev/k8s-staging-test-infra/images/kubekins-e2e@sha256:116f15b3ce3583513040459daf5f6fec6500482242f9eaf4e55924016a5eec90
     entrypoint: runner.sh
     env:
       - BUCKET_NAME=$_BUCKET_NAME
